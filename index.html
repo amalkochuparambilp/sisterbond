@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Diyakutty Odyssey | Amal K P</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@200;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #e0aaff;
+            --primary: #7b2cbf;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #030303;
+            font-family: 'Inter', sans-serif;
+            color: white;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .ui-overlay {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .glass {
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            pointer-events: auto;
+            box-shadow: 0 0 100px rgba(123, 44, 191, 0.2);
+            width: 92%;
+            max-width: 600px;
+        }
+
+        .countdown-box {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            margin-top: 2rem;
+        }
+
+        .time-value {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(1.5rem, 8vw, 3rem);
+            font-weight: 700;
+            display: block;
+            background: linear-gradient(to bottom, #fff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .time-label {
+            font-size: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.5;
+            margin-top: 0.25rem;
+            display: block;
+        }
+
+        #game-stats {
+            position: fixed;
+            top: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            text-align: center;
+            width: 80%;
+            max-width: 300px;
+            pointer-events: none;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            margin-top: 0.75rem;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #7b2cbf, #e0aaff);
+            box-shadow: 0 0 20px #7b2cbf;
+            transition: width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn-play-core {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(123, 44, 191, 0.4) 0%, transparent 70%);
+            border: 2px solid var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            pointer-events: auto;
+            position: relative;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 30px rgba(123, 44, 191, 0.3);
+        }
+
+        .btn-play-core:active {
+            transform: scale(0.9);
+            background: radial-gradient(circle, rgba(224, 170, 255, 0.6) 0%, transparent 70%);
+        }
+
+        .core-inner {
+            width: 60%;
+            height: 60%;
+            background: white;
+            border-radius: 50%;
+            filter: blur(10px);
+            opacity: 0.5;
+            animation: pulse-inner 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse-inner {
+            0%, 100% { transform: scale(0.8); opacity: 0.3; }
+            50% { transform: scale(1.1); opacity: 0.6; }
+        }
+
+        .btn-cinematic {
+            padding: 1.2rem 3rem;
+            text-transform: uppercase;
+            letter-spacing: 6px;
+            font-size: 0.75rem;
+            color: white;
+            background: rgba(123, 44, 191, 0.2);
+            border: 1px solid var(--accent);
+            cursor: pointer;
+            pointer-events: auto;
+            border-radius: 50px;
+            transition: all 0.5s ease;
+            text-align: center;
+        }
+
+        .btn-thankyou {
+            display: inline-block;
+            margin-top: 2rem;
+            padding: 1rem 2rem;
+            background: linear-gradient(45deg, #25D366, #128C7E);
+            color: white;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            text-decoration: none;
+            box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3);
+        }
+
+        .btn-thankyou:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(37, 211, 102, 0.5);
+        }
+
+        .cinzel { font-family: 'Cinzel', serif; }
+
+        .vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, transparent 20%, rgba(0,0,0,0.95) 100%);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        * { -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen">
+        <div class="flex flex-col items-center">
+            <div class="w-40 h-[1px] bg-white/10 relative overflow-hidden mb-4">
+                <div class="absolute left-0 top-0 h-full bg-purple-500 w-0" id="loader-progress"></div>
+            </div>
+            <p class="text-[8px] tracking-[0.6em] uppercase opacity-40">Synchronizing Memories</p>
+        </div>
+    </div>
+
+    <div id="game-stats" class="opacity-0 transition-opacity duration-1000">
+        <p class="text-[9px] tracking-[0.4em] uppercase opacity-60 cinzel">Sister Bond Energy</p>
+        <div class="progress-container">
+            <div class="progress-fill" id="bond-fill"></div>
+        </div>
+        <p class="text-[8px] mt-3 opacity-40 italic">Tap the Bond Core to Charge</p>
+    </div>
+
+    <div class="vignette"></div>
+    <div class="canvas-container" id="canvas-wrapper"></div>
+
+    <div class="ui-overlay">
+        <!-- Stage 1: Intro -->
+        <div id="intro-card" class="text-center px-6">
+            <h1 class="text-3xl md:text-5xl cinzel font-light mb-4 tracking-[0.3em] uppercase">The Odyssey</h1>
+            <p class="text-[9px] tracking-[0.5em] opacity-40 mb-12 uppercase">For My Sweet Sister Diyakutty</p>
+            <button class="btn-cinematic" id="init-btn">Initialize Connection</button>
+        </div>
+
+        <!-- Stage 2: Click to Play -->
+        <div id="play-phase" class="hidden flex flex-col items-center">
+            <div class="btn-play-core" id="core-btn">
+                <div class="core-inner"></div>
+                <div class="absolute text-[10px] tracking-widest uppercase font-bold text-white">Tap</div>
+            </div>
+        </div>
+
+        <!-- Stage 3: Warp Action -->
+        <div id="unlock-phase" class="hidden text-center">
+            <button class="btn-cinematic animate-bounce" id="warp-btn">Energy Critical: Warp</button>
+        </div>
+
+        <!-- Stage 4: The Message -->
+        <div id="message-content" class="hidden text-center w-full px-4 opacity-0">
+            <div class="glass p-8 md:p-12 mx-auto relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-purple-500 to-transparent"></div>
+                
+                <h2 class="text-2xl md:text-5xl cinzel mb-4 tracking-[0.1em] font-bold leading-tight">Adv Happy Birthday<br><span class="text-purple-300">Diyakutty</span></h2>
+                
+                <p class="text-xs md:text-lg font-light leading-relaxed opacity-70 mb-8 tracking-wide max-w-md mx-auto italic">
+                    "A sister from another mother. A bond written in the stars, stronger than time itself."
+                </p>
+                
+                <div class="countdown-box" id="timer">
+                    <div class="text-center"><span class="time-value" id="days">00</span><span class="time-label">Days</span></div>
+                    <div class="text-center"><span class="time-value" id="hours">00</span><span class="time-label">Hrs</span></div>
+                    <div class="text-center"><span class="time-value" id="mins">00</span><span class="time-label">Mins</span></div>
+                    <div class="text-center"><span class="time-value" id="secs">00</span><span class="time-label">Secs</span></div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-white/5">
+                    <p class="text-[8px] opacity-30 uppercase tracking-[0.6em] mb-2">Tribute By</p>
+                    <p class="cinzel text-md tracking-[0.4em] text-white">Amal K P</p>
+                </div>
+
+                <!-- Thank You Button -->
+                <a href="https://wa.me/917510211318?text=I%20am%20deeply%20grateful%20for%20this%20beautiful%20and%20valuable%20gift.%20Thank%20you%2C%20my%20lovely%20brother%2C%20for%20your%20love%2C%20kindness%2C%20and%20for%20always%20being%20there%20for%20me.%20It%20truly%20means%20a%20lot%20to%20me." 
+                   class="btn-thankyou" target="_blank">Send Love ❤️</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sound Engine
+        const Sound = {
+            ctx: null,
+            init() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            },
+            playTap() {
+                if(!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400 + Math.random() * 200, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(10, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            },
+            playWarp() {
+                if(!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(2000, this.ctx.currentTime + 2);
+                gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.1, this.ctx.currentTime + 1);
+                gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 2.5);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 2.5);
+            },
+            playMagic() {
+                if(!this.ctx) return;
+                const notes = [440, 554.37, 659.25, 880];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + (i * 0.1));
+                    gain.gain.setValueAtTime(0, this.ctx.currentTime + (i * 0.1));
+                    gain.gain.linearRampToValueAtTime(0.1, this.ctx.currentTime + (i * 0.1) + 0.5);
+                    gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + (i * 0.1) + 2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + (i * 0.1));
+                    osc.stop(this.ctx.currentTime + (i * 0.1) + 2);
+                });
+            }
+        };
+
+        let scene, camera, renderer, galaxy, particles = [];
+        let mouse = new THREE.Vector2(0, 0);
+        let score = 0;
+        const targetScore = 25; 
+        let gameActive = false;
+        const targetDate = new Date("April 28, 2026 00:00:00").getTime();
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 40;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('canvas-wrapper').appendChild(renderer.domElement);
+
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = new Float32Array(12000 * 3);
+            for(let i=0; i<12000*3; i++) starPos[i] = (Math.random() - 0.5) * 200;
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({ size: 0.05, color: 0x664488, transparent: true, opacity: 0.5 });
+            galaxy = new THREE.Points(starGeo, starMat);
+            scene.add(galaxy);
+
+            const pGeo = new THREE.SphereGeometry(0.1, 8, 8);
+            const pMat = new THREE.MeshBasicMaterial({ color: 0xe0aaff });
+            for(let i=0; i<30; i++) {
+                const p = new THREE.Mesh(pGeo, pMat);
+                p.position.set((Math.random()-0.5)*40, (Math.random()-0.5)*40, (Math.random()-0.5)*40);
+                particles.push(p);
+                scene.add(p);
+            }
+
+            window.addEventListener('resize', onResize);
+            document.addEventListener('mousemove', (e) => {
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            });
+            
+            document.getElementById('init-btn').addEventListener('click', startDiscovery);
+            document.getElementById('core-btn').addEventListener('click', onCoreClick);
+            document.getElementById('warp-btn').addEventListener('click', finalWarp);
+
+            animate();
+
+            gsap.to("#loader-progress", { width: "100%", duration: 1.2, onComplete: () => {
+                gsap.to("#loading-screen", { opacity: 0, duration: 0.5, onComplete: () => document.getElementById('loading-screen').remove() });
+            }});
+        }
+
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            galaxy.rotation.y += 0.0001;
+            galaxy.rotation.z += 0.00005;
+
+            particles.forEach((p, i) => {
+                p.position.y += Math.sin(Date.now() * 0.001 + i) * 0.01;
+                p.rotation.x += 0.01;
+            });
+
+            camera.position.x += (mouse.x * 2 - camera.position.x) * 0.05;
+            camera.position.y += (-mouse.y * 2 - camera.position.y) * 0.05;
+            camera.lookAt(0,0,0);
+
+            renderer.render(scene, camera);
+        }
+
+        function startDiscovery() {
+            Sound.init(); // Initialize audio context on user gesture
+            gsap.to("#intro-card", { opacity: 0, scale: 0.9, duration: 0.5, onComplete: () => {
+                document.getElementById('intro-card').style.display = 'none';
+                document.getElementById('game-stats').classList.remove('opacity-0');
+                const playPhase = document.getElementById('play-phase');
+                playPhase.classList.remove('hidden');
+                gsap.from(playPhase, { opacity: 0, scale: 0.5, duration: 0.8, ease: "back.out" });
+                gameActive = true;
+            }});
+        }
+
+        function onCoreClick() {
+            if(!gameActive) return;
+            score++;
+            updateProgress();
+            Sound.playTap();
+
+            gsap.fromTo(camera.position, { z: camera.position.z }, { z: camera.position.z - 1, duration: 0.1, yoyo: true, repeat: 1 });
+            gsap.to(galaxy.scale, { x: 1.05, y: 1.05, z: 1.05, duration: 0.1, yoyo: true, repeat: 1 });
+
+            if(score >= targetScore) {
+                gameActive = false;
+                gsap.to("#play-phase", { opacity: 0, scale: 1.5, duration: 0.5, onComplete: () => {
+                    document.getElementById('play-phase').style.display = 'none';
+                    document.getElementById('unlock-phase').classList.remove('hidden');
+                    gsap.from("#warp-btn", { scale: 0, duration: 0.5, ease: "back.out" });
+                }});
+            }
+        }
+
+        function updateProgress() {
+            const perc = (score / targetScore) * 100;
+            document.getElementById('bond-fill').style.width = perc + "%";
+        }
+
+        function finalWarp() {
+            Sound.playWarp();
+            gsap.to("#game-stats", { opacity: 0, duration: 0.4 });
+            gsap.to("#warp-btn", { opacity: 0, scale: 4, duration: 1, ease: "power2.in", onComplete: () => {
+                document.getElementById('unlock-phase').style.display = 'none';
+                gsap.to(camera.position, { z: 12, duration: 3, ease: "expo.inOut" });
+                const msg = document.getElementById('message-content');
+                msg.classList.remove('hidden');
+                gsap.to(msg, { 
+                    opacity: 1, 
+                    scale: 1, 
+                    duration: 1.5, 
+                    ease: "power3.out",
+                    onStart: () => Sound.playMagic()
+                });
+            }});
+        }
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+            const d = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const h = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((distance % (1000 * 60)) / 1000);
+
+            if(document.getElementById("days")) {
+                document.getElementById("days").innerText = d.toString().padStart(2, '0');
+                document.getElementById("hours").innerText = h.toString().padStart(2, '0');
+                document.getElementById("mins").innerText = m.toString().padStart(2, '0');
+                document.getElementById("secs").innerText = s.toString().padStart(2, '0');
+            }
+        }
+
+        setInterval(updateCountdown, 1000);
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
+
